@@ -2,10 +2,10 @@
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Lirien')
     .addItem('1. Configurar hojas', 'menuSetup')
-    .addItem('2. Cargar catálogo base (8 nov 2026)', 'menuSeed')
+    .addItem('2. Cargar catálogo base', 'menuSeed')
     .addItem('3. Agregar persona y generar código', 'menuAddUser')
     .addSeparator()
-    .addItem('Importar inventario desde la hoja "legacy"', 'menuImportLegacy')
+    .addItem('Importar inventario desde las hojas "INV"', 'menuImportLegacy')
     .addItem('Generar código nuevo para una persona', 'menuResetPin')
     .addItem('Recalcular hoja de stock', 'menuRebuildStock')
     .addItem('Refrescar datos de la app', 'menuRefresh')
@@ -29,7 +29,7 @@ function menuSetup() {
 }
 
 function menuSeed() {
-  menuRun_(function () { var r = Seed.load(); return 'Catálogo cargado: ' + r.products + ' productos, ' + r.variants + ' variantes y ' + r.units + ' unidades (foto del 8 de noviembre). Subí el inventario actualizado desde la app (Admin → Importar) para ponerlo al día.'; });
+  menuRun_(function () { var r = Seed.load(); return 'Catálogo cargado: ' + r.products + ' productos, ' + r.variants + ' variantes y ' + r.units + ' unidades (existencias del 8 de noviembre). Ponelas al día con "Importar inventario desde las hojas INV" o desde la app (Más → Importar).'; });
 }
 
 function menuAddUser() {
@@ -57,15 +57,26 @@ function menuResetPin() {
   });
 }
 
-/** Lee la pestaña "legacy" (copia del Sheet de siempre: A nombre, B precio final, C existencias, D urna, E oferta). */
+/**
+ * Lee el inventario del Sheet: todas las pestañas por categoría ("INV Skincare", "INV Maquillaje"…)
+ * o, si no hay, la pestaña "legacy". Columnas: A nombre, B precio final, C existencias, D urna, E oferta.
+ */
 function legacyRows_() {
-  var sh = Db.ss().getSheetByName('legacy');
-  if (!sh) throw new ApiError('SETUP', 'No hay una pestaña llamada "legacy". Copiá ahí el inventario actualizado.');
-  var values = sh.getDataRange().getValues(), rows = [];
-  for (var i = 0; i < values.length; i++) {
-    var name = Util.str(values[i][0]);
-    if (!name || name === 'ƒ' || /^(nombre|producto)$/i.test(name) || /precio final/i.test(Util.str(values[i][1]))) continue;
-    rows.push({ line: i + 1, name: name, price: values[i][1], stock: values[i][2], location: values[i][3], offer: values[i][4] });
+  var all = Db.ss().getSheets(), tabs = [];
+  for (var t = 0; t < all.length; t++) if (/^INV\b/i.test(Util.str(all[t].getName()))) tabs.push(all[t]);
+  if (!tabs.length) {
+    var legacy = Db.ss().getSheetByName('legacy');
+    if (!legacy) throw new ApiError('SETUP', 'No hay pestañas "INV …" ni una pestaña "legacy" con el inventario.');
+    tabs.push(legacy);
+  }
+  var rows = [];
+  for (var k = 0; k < tabs.length; k++) {
+    var values = tabs[k].getDataRange().getValues();
+    for (var i = 0; i < values.length; i++) {
+      var name = Util.str(values[i][0]);
+      if (!name || name === 'ƒ' || /^(nombre|producto)$/i.test(name) || /precio final/i.test(Util.str(values[i][1]))) continue;
+      rows.push({ line: i + 1, name: name, price: values[i][1], stock: values[i][2], location: values[i][3], offer: values[i][4] });
+    }
   }
   return rows;
 }
