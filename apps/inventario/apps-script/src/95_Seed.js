@@ -1,5 +1,5 @@
 /**
- * Catálogo base: la migración del Sheet "INVENTARIO" del 8 de noviembre de 2026 (518 productos, 531 SKU).
+ * Catálogo base: la migración del Sheet "INVENTARIO" del 8 de noviembre de 2026, con los nombres limpios y los productos nuevos del 13 de diciembre (604 productos, 628 SKU).
  * Los datos están en 96_SeedData.js (generado con `node dev/seed.mjs` desde data/catalogo-2026-11-08.json).
  * Se carga una sola vez, con las hojas vacías. Después el inventario se pone al día importando el archivo actualizado.
  */

@@ -28,20 +28,28 @@ function parseCsv(text: string): string[][] {
 const norm = (v: Cell): string => String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
 export async function readInventoryFile(file: File): Promise<{ rows: ImportRow[]; sheet: string }> {
-  let data: Cell[][], sheet = file.name;
   if (/\.csv$|\.txt$/i.test(file.name) || file.type === 'text/csv') {
-    data = parseCsv((await file.text()).replace(/^﻿/, ''));
-  } else if (/\.xlsx$/i.test(file.name)) {
-    const { default: readXlsxFile } = await import('read-excel-file/browser');
-    const sheets = await readXlsxFile(file);
-    const best = sheets.slice().sort((a, b) => b.data.length - a.data.length)[0]; // la pestaña con más filas es el inventario
-    if (!best) throw new Error('El archivo no trae hojas con datos.');
-    data = best.data as Cell[][];
-    sheet = best.sheet;
-  } else {
+    return { rows: rowsFromData(parseCsv((await file.text()).replace(/^\uFEFF/, ''))), sheet: file.name };
+  }
+  if (!/\.xlsx$/i.test(file.name)) {
     throw new Error('Formato no reconocido. Subí un Excel (.xlsx) o un CSV. Desde Google Sheets: Archivo → Descargar → Microsoft Excel.');
   }
+  const { default: readXlsxFile } = await import('read-excel-file/browser');
+  const sheets = await readXlsxFile(file);
+  // El inventario puede venir en una hoja por categoría ("INV Skincare", "INV Maquillaje"…): se leen todas.
+  const byCategory = sheets.filter((s) => /^inv\b/i.test(s.sheet.trim()));
+  if (byCategory.length) {
+    const rows = byCategory.flatMap((s) => rowsFromData(s.data as Cell[][], true));
+    if (!rows.length) throw new Error('El archivo no trae filas con productos.');
+    return { rows, sheet: byCategory.map((s) => s.sheet).join(', ') };
+  }
+  const best = sheets.slice().sort((a, b) => b.data.length - a.data.length)[0]; // la pestaña con más filas es el inventario
+  if (!best) throw new Error('El archivo no trae hojas con datos.');
+  return { rows: rowsFromData(best.data as Cell[][]), sheet: best.sheet };
+}
 
+/** Filas de una hoja. `allowEmpty`: una hoja de categoría puede venir vacía sin que sea un error. */
+function rowsFromData(data: Cell[][], allowEmpty = false): ImportRow[] {
   // Encabezado: la primera fila (de las 10 primeras) que mencione precio, existencias o SKU.
   let headerAt = -1;
   for (let i = 0; i < Math.min(10, data.length); i++) {
@@ -80,8 +88,8 @@ export async function readInventoryFile(file: File): Promise<{ rows: ImportRow[]
     if (name === 'ƒ') continue;
     rows.push({ line: i + 1, sku: sku || undefined, name, price: at(col.price) ?? '', stock: at(col.stock) ?? '', location: String(at(col.location) ?? ''), offer: at(col.offer) ?? '' });
   }
-  if (!rows.length) throw new Error('El archivo no trae filas con productos.');
-  return { rows, sheet };
+  if (!rows.length && !allowEmpty) throw new Error('El archivo no trae filas con productos.');
+  return rows;
 }
 
 /** Descarga el inventario como Excel, en el mismo formato que después se puede volver a subir. */

@@ -46,6 +46,7 @@ class FakeSpreadsheet {
   constructor() { this.sheets = new Map(); }
   getSheetByName(name) { return this.sheets.get(name) || null; }
   insertSheet(name) { const s = new FakeSheet(name); this.sheets.set(name, s); return s; }
+  getSheets() { return [...this.sheets.values()]; }
   /** Para pruebas: filas de una hoja como objetos. */
   table(name) { const s = this.sheets.get(name); if (!s || !s.data.length) return []; const [h, ...rows] = s.data; return rows.filter((r) => r[0] !== '' && r[0] !== undefined).map((r) => Object.fromEntries(h.map((k, i) => [k, r[i] === undefined ? '' : r[i]]))); }
 }

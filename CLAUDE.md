@@ -21,7 +21,7 @@ Construimos la plataforma digital de **Lirien Skin Bar**, un kiosko de skincare 
 4. **Roles:** `admin` (dueños) puede todo; `staff` solo consulta y registra ventas. Los permisos se validan **en la API**, no solo en la UI.
 5. Toda escritura va dentro de `LockService` (`withLock`) y lleva un `clientId` (UUID) para que un reintento no duplique.
 6. El **SKU interno** (`LIR-00001`) es la clave y nunca cambia.
-7. Variantes: `MINI/GRANDE` = **Tamaño** · tonos = **Tono** · `INDIVIDUAL/CAJA` = **Presentación**. `CON/SIN CAJA` **no** es variante (se unifica).
+7. Variantes: `MINI/GRANDE` y ml = **Tamaño** · tonos = **Tono** · `INDIVIDUAL/CAJA` y `CON/SIN CAJA` = **Presentación** (con caja y sin caja se venden aparte, con su precio y existencias; decisión del 13 dic 2026).
 8. Campos de `products`/`variants` compatibles con el **CSV de Shopify**.
 9. Precios como **enteros en CRC**, mostrados como `₡12.900` con `crc()`. No usar `Intl` `es-CR` (pone espacio).
 10. Zona horaria `America/Costa_Rica`; timestamps ISO 8601 con offset `-06:00`.

@@ -25,7 +25,7 @@ Celular / tablet / compu ──HTTPS──▶ App (Worker de Cloudflare) ──�
    - Guardá (💾).
 3. **Configurar las hojas.** Volvé al Sheet y recargá la página: aparece el menú **Lirien**. Usá **Lirien → 1. Configurar hojas**.
    - Google pide autorización. Como el script es propio, muestra **"Google no verificó esta app"**: tocá **Configuración avanzada → Ir a … (no seguro) → Permitir**. Solo da acceso a este Sheet.
-4. **Cargar el catálogo.** **Lirien → 2. Cargar catálogo base (8 nov 2026)**. Trae los 518 productos ya ordenados (marca, nombre, variantes, urnas) con las existencias de ese día. En la Parte D se pone al día.
+4. **Cargar el catálogo.** **Lirien → 2. Cargar catálogo base**. Trae los 604 productos con los nombres limpios del 13 de diciembre (marca, nombre, variantes, urnas) y las existencias del 8 de noviembre. En la Parte D se ponen al día.
 5. **Crear la primera persona.** **Lirien → 3. Agregar persona y generar código**. Escribí el nombre, indicá si es admin, y anotá el **código de activación de 8 dígitos** que aparece (se muestra una sola vez y vence en 72 horas).
 6. **Publicar la API.** En Apps Script: **Implementar → Nueva implementación** → tipo **Aplicación web**:
    - Ejecutar como: **Yo**
@@ -79,12 +79,14 @@ Si la app abre con el aviso **"Falta configurar la app"**, falta `VITE_API_URL`:
 
 ## Parte D · Poner el inventario al día
 
-El catálogo base es del 8 de noviembre. Para actualizarlo hay dos caminos; los dos usan las mismas reglas:
+Las existencias del catálogo base son del 8 de noviembre. Para ponerlas al día hay dos caminos; los dos usan las mismas reglas:
 
 - **Desde la app (cualquier admin):** **Más → Importar inventario**. Subí el Sheet actualizado descargado como Excel (**Archivo → Descargar → Microsoft Excel**) o un CSV. La app muestra qué cambiaría (precios, existencias, productos nuevos, lo que no viene en el archivo y los avisos) y **no aplica nada hasta que confirmés**.
-- **Desde el Sheet (nosotros):** copiá la pestaña del inventario actualizado dentro de `Lirien · Inventario`, renombrala a **`legacy`** y usá **Lirien → Importar inventario desde la hoja "legacy"**.
+- **Desde el Sheet (nosotros):** copiá dentro de `Lirien · Inventario` las pestañas por categoría del inventario limpio (**`INV Skincare`**, **`INV Maquillaje`**, **`INV Cabello`**, **`INV Cuerpo`**, **`INV Accesorios`**: clic derecho en cada una → **Copiar en → Hoja de cálculo existente**) y usá **Lirien → Importar inventario desde las hojas "INV"**. Se leen todas juntas. Si no hay pestañas `INV`, se lee una pestaña `legacy` como antes.
 
-Cómo empareja las filas: por **SKU** si el archivo lo trae (el que descarga la app), y si no por el **nombre tal como está en el Sheet de siempre**. Las diferencias de existencias quedan registradas como movimientos de **conteo**; nunca se borra ni se edita un movimiento. Los productos nuevos se crean con marca y nombre propuestos y quedan anotados en la hoja `review` para revisarlos.
+El inventario limpio del 13 de diciembre usa el formato **MARCA Nombre del producto Variante** (por ejemplo `TIRTIR Mask Fit Red Cushion Mini`). Son exactamente los nombres del catálogo, así que cada fila encuentra su producto. Una hoja por categoría, ordenada por marca. La pestaña `REVISAR` lista los duplicados que se unieron y lo que falta confirmar.
+
+Cómo empareja las filas: por **SKU** si el archivo lo trae (el que descarga la app), y si no por el **nombre**: el del catálogo (marca + nombre + variante) o el que tenía en el Sheet de siempre. Las diferencias de existencias quedan registradas como movimientos de **conteo**; nunca se borra ni se edita un movimiento. Los productos nuevos se crean con marca y nombre propuestos y quedan anotados en la hoja `review` para revisarlos.
 
 Después conviene el **conteo de arranque** en el kiosko (urna por urna: escanear, asociar el código la primera vez y ajustar con **Ajustar → Conteo**) y fijar el **día de corte**: desde ese día el Sheet viejo queda solo de consulta.
 

@@ -39,21 +39,21 @@ test('configurar hojas crea todas las hojas con sus encabezados y no borra datos
   be.context.Db.setup();
   assert.equal(be.ss.table('variants').length, before);
 });
-test('la carga base trae 518 productos, 531 SKU y 763 unidades, una sola vez', () => {
+test('la carga base trae 604 productos, 628 SKU y 752 unidades, una sola vez', () => {
   const { be } = setup();
-  assert.equal(be.ss.table('products').length, 518);
-  assert.equal(be.ss.table('variants').length, 531);
-  assert.equal(be.ss.table('stock').reduce((n, r) => n + r.qty, 0), 763);
+  assert.equal(be.ss.table('products').length, 604);
+  assert.equal(be.ss.table('variants').length, 628);
+  assert.equal(be.ss.table('stock').reduce((n, r) => n + r.qty, 0), 752);
   assert.equal(be.ss.table('movements').every((m) => m.type === 'INITIAL'), true);
   assert.throws(() => be.context.Seed.load(), (e) => e.code === 'CONFLICT');
 });
 test('el catálogo trae variantes con stock y sale igual desde la caché (en trozos de menos de 100 KB)', () => {
   const ctx = setup();
   const a = ok(ctx.staff('catalog'));
-  assert.equal(a.products.length, 518);
+  assert.equal(a.products.length, 604);
   assert.ok([...ctx.be.cache.keys()].filter((k) => k.startsWith('cat:')).length >= 3);
   ctx.be.ss.getSheetByName('products').data.length = 1; // aunque la hoja cambie, la caché responde
-  assert.equal(ok(ctx.staff('catalog')).products.length, 518);
+  assert.equal(ok(ctx.staff('catalog')).products.length, 604);
 });
 test('códigos de barras y SKU se guardan como texto', () => {
   const ctx = setup();
@@ -260,21 +260,21 @@ test('crear un producto con variantes y stock inicial; editarlo; archivarlo', ()
     { optionValue: '21N Ivory', priceCrc: 15500, compareAtCrc: 17000, barcode: '', displayLocation: 'URNA 2', minStock: 1, active: true },
   ] };
   const { id } = ok(ctx.admin('product.upsert', { product: body }));
-  assert.equal(id, 'P-0519');
+  assert.equal(id, 'P-0613');
   let p = ok(ctx.admin('catalog')).products.find((x) => x.id === id);
-  assert.deepEqual(p.variants.map((v) => [v.sku, v.stock, v.compareAtCrc]), [['LIR-00532', 3, null], ['LIR-00533', 0, 17000]]);
+  assert.deepEqual(p.variants.map((v) => [v.sku, v.stock, v.compareAtCrc]), [['LIR-00638', 3, null], ['LIR-00639', 0, 17000]]);
   assert.equal(ctx.be.ss.table('movements').at(-1).note, 'Alta de producto');
   fail(ctx.admin('product.upsert', { product: { ...body, title: 'Otro', variants: [{ ...body.variants[0] }] } }), 'CONFLICT'); // código repetido
   fail(ctx.admin('product.upsert', { product: { ...body, optionName: '', variants: body.variants.map((v) => ({ ...v, barcode: '' })) } }), 'INVALID');
   fail(ctx.admin('product.upsert', { product: { ...body, variants: [{ ...body.variants[1], compareAtCrc: 100 }] } }), 'INVALID');
-  ok(ctx.admin('product.upsert', { product: { id, ...body, title: 'Prueba Cushion 2', variants: [{ sku: 'LIR-00532', ...body.variants[0], priceCrc: 16000, initialStock: 50 }, { sku: 'LIR-00533', ...body.variants[1], active: false }] } }));
+  ok(ctx.admin('product.upsert', { product: { id, ...body, title: 'Prueba Cushion 2', variants: [{ sku: 'LIR-00638', ...body.variants[0], priceCrc: 16000, initialStock: 50 }, { sku: 'LIR-00639', ...body.variants[1], active: false }] } }));
   p = ok(ctx.admin('catalog')).products.find((x) => x.id === id);
   assert.equal(p.handle, 'tirtir-prueba-cushion-2');
   assert.deepEqual(p.variants.map((v) => [v.priceCrc, v.stock, v.active]), [[16000, 3, true], [15500, 0, false]]);
   ok(ctx.admin('product.archive', { id }));
-  fail(ctx.staff('sale.checkout', { clientId: cid(), lines: [{ sku: 'LIR-00532', qty: 1 }], payments: [{ method: 'sinpe', amountCrc: 16000 }] }), 'INVALID');
+  fail(ctx.staff('sale.checkout', { clientId: cid(), lines: [{ sku: 'LIR-00638', qty: 1 }], payments: [{ method: 'sinpe', amountCrc: 16000 }] }), 'INVALID');
   ok(ctx.admin('product.archive', { id, archived: false }));
-  assert.equal(ctx.be.ss.table('products').length, 519);
+  assert.equal(ctx.be.ss.table('products').length, 605);
 });
 test('asociar código de barras: único, y solo admin', () => {
   const ctx = setup();
@@ -292,12 +292,12 @@ const legacy = (ctx) => ctx.be.ss.table('variants').flatMap((v) => {
   const compare = v.compare_at_crc === '' ? null : v.compare_at_crc;
   return names.map((name, i) => ({ name, price: String(compare ?? v.price_crc).replace(/(\d)(?=(\d{3})+$)/g, '$1 '), stock: i === 0 ? qty : 0, location: v.display_location, offer: compare === null ? '' : v.price_crc }));
 });
-test('importar el mismo Sheet no cambia nada (empareja las 536 filas por nombre)', () => {
+test('importar el mismo Sheet no cambia nada (empareja las 628 filas por nombre)', () => {
   const ctx = setup();
   const rows = legacy(ctx);
-  assert.equal(rows.length, 536);
+  assert.equal(rows.length, 628);
   const p = ok(ctx.admin('import.preview', { rows }));
-  assert.deepEqual([p.summary.matched, p.summary.priceChanges, p.summary.stockChanges, p.summary.newItems, p.summary.missing], [531, 0, 0, 0, 0]);
+  assert.deepEqual([p.summary.matched, p.summary.priceChanges, p.summary.stockChanges, p.summary.newItems, p.summary.missing], [628, 0, 0, 0, 0]);
 });
 test('vista previa: precios, oferta, stock, urna, productos nuevos y faltantes; no escribe nada', () => {
   const ctx = setup();
@@ -346,7 +346,7 @@ test('aplicar: actualiza precios, registra COUNT por las diferencias y crea lo n
   assert.deepEqual(moves.slice(movesBefore.length).map((m) => [m.type, m.qty, m.user]), [['COUNT', 4, 'karol'], ['INITIAL', 2, 'karol']]);
   assert.equal(stockOf(ctx, target.sku), oldQty + 4);
   const created = ok(ctx.admin('catalog')).products.find((p) => p.title === 'Prueba Nueva Essence 100 ml');
-  assert.deepEqual([created.id, created.variants[0].sku, created.variants[0].stock, created.variants[0].priceCrc], ['P-0519', 'LIR-00532', 2, 14500]);
+  assert.deepEqual([created.id, created.variants[0].sku, created.variants[0].stock, created.variants[0].priceCrc], ['P-0613', 'LIR-00638', 2, 14500]);
   const again = ok(ctx.admin('import.preview', { rows }));
   assert.deepEqual([again.summary.priceChanges, again.summary.stockChanges, again.summary.newItems], [0, 0, 0]);
   assert.equal(ctx.be.context.Stock.rebuild(), 0); // la hoja stock cuadra con movements
@@ -363,7 +363,7 @@ test('una fila MINI de un producto existente se agrega como variante de tamaño'
 test('lo que exporta la app se vuelve a importar sin cambios, y los cambios por SKU se aplican', () => {
   const ctx = setup();
   const exported = ok(ctx.admin('export')).rows;
-  assert.equal(exported.length, 531);
+  assert.equal(exported.length, 628);
   const rows = exported.map((r) => ({ sku: r.sku, name: `${r.vendor} ${r.title} ${r.option}`.trim(), price: r.price, stock: r.stock, location: r.location, offer: r.offer ?? '' }));
   const same = ok(ctx.admin('import.preview', { rows }));
   assert.deepEqual([same.summary.priceChanges, same.summary.stockChanges, same.summary.newItems, same.summary.missing], [0, 0, 0, 0]);
@@ -395,6 +395,20 @@ test('menú: importar desde la pestaña "legacy" con confirmación', () => {
   ctx.be.ui.answers.push('YES');
   ctx.be.context.menuImportLegacy();
   assert.match(ctx.be.ui.alerts.at(-2), /1 diferencias de stock \(\+1 unidades\)/);
+  assert.match(ctx.be.ui.alerts.at(-1), /1 movimientos registrados/);
+});
+test('menú: importa juntas todas las pestañas "INV" por categoría', () => {
+  const ctx = setup();
+  const rows = legacy(ctx);
+  const half = Math.floor(rows.length / 2);
+  const toData = (list) => [['Producto', 'Precio final', 'Existencias', 'Urna', 'Precio oferta'], ...list.map((r) => [r.name, r.price, r.stock, r.location, r.offer])];
+  ctx.be.ss.insertSheet('INV Skincare').data = toData(rows.slice(0, half));
+  const second = ctx.be.ss.insertSheet('INV Maquillaje');
+  second.data = toData(rows.slice(half));
+  second.data[1][2] = Number(second.data[1][2]) + 2;
+  ctx.be.ui.answers.push('YES');
+  ctx.be.context.menuImportLegacy();
+  assert.match(ctx.be.ui.alerts.at(-2), /1 diferencias de stock \(\+2 unidades\)/);
   assert.match(ctx.be.ui.alerts.at(-1), /1 movimientos registrados/);
 });
 test('aviso diario: recalcula y manda correo solo si hay últimas unidades', () => {
